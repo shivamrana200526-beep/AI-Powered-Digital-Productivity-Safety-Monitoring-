@@ -618,10 +618,25 @@ pairingForm.addEventListener('submit', async (e) => {
     });
 
     const data = await res.json();
+    if (res.status === 401) {
+      localStorage.removeItem('student_token');
+      localStorage.removeItem('student_device_id');
+      authToken = null;
+      currentUser = null;
+      currentDeviceId = null;
+      if (userPill) userPill.classList.add('hidden');
+      showSection(authSection);
+      if (authError) {
+        authError.innerText = 'Session expired. Please sign in again (or use 1-Click Demo Login).';
+        authError.classList.remove('hidden');
+      }
+      return;
+    }
     if (!res.ok) throw new Error(data.error || 'Pairing failed');
 
     currentDeviceId = data.deviceId;
     localStorage.setItem('student_device_id', currentDeviceId);
+    startWebHeartbeat();
 
     // Keep Electron native main process synchronized with newly paired device
     if (window.electronAPI && window.electronAPI.redeemPairingCode) {
@@ -691,10 +706,25 @@ window.quickPairWithDemoParent = async function() {
       }),
     });
     const redeemData = await redeemRes.json();
+    if (redeemRes.status === 401) {
+      localStorage.removeItem('student_token');
+      localStorage.removeItem('student_device_id');
+      authToken = null;
+      currentUser = null;
+      currentDeviceId = null;
+      if (userPill) userPill.classList.add('hidden');
+      showSection(authSection);
+      if (authError) {
+        authError.innerText = 'Session expired. Please sign in again (or use 1-Click Demo Login).';
+        authError.classList.remove('hidden');
+      }
+      return;
+    }
     if (!redeemRes.ok) throw new Error(redeemData.error || 'Pairing failed');
 
     currentDeviceId = redeemData.deviceId;
     localStorage.setItem('student_device_id', currentDeviceId);
+    startWebHeartbeat();
 
     if (pairingSuccess) {
       pairingSuccess.innerText = `Connected with ${parentData.user.name}! Unlocking dashboard...`;
