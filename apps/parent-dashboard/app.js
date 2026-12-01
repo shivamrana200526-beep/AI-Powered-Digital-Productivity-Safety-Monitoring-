@@ -288,6 +288,20 @@ async function initDashboard() {
       if (!authToken) return;
       fetchAllData().catch(() => {});
     }, 60000);
+
+    // Real-time fallback poller: when WebSocket is disconnected (e.g. Vercel serverless),
+    // poll active session, devices, notifications, and tasks every 5s so phone <-> PC stays live.
+    if (window._liveFallbackTimer) clearInterval(window._liveFallbackTimer);
+    window._liveFallbackTimer = setInterval(() => {
+      if (!authToken) return;
+      if (socket && socket.connected) return;
+      Promise.all([
+        fetchActiveSession(),
+        fetchNotifications(),
+        fetchDevices(),
+        fetchParentTasks(),
+      ]).then(() => updateOverviewStats()).catch(() => {});
+    }, 5000);
   } catch (err) {
     console.error('initDashboard error:', err);
     if (err.message.includes('401') || err.message.includes('expired')) {
@@ -1482,6 +1496,10 @@ function logout() {
   if (window._dashboardRefreshTimer) {
     clearInterval(window._dashboardRefreshTimer);
     window._dashboardRefreshTimer = null;
+  }
+  if (window._liveFallbackTimer) {
+    clearInterval(window._liveFallbackTimer);
+    window._liveFallbackTimer = null;
   }
   const emailField = document.getElementById('parent-email');
   const passField = document.getElementById('parent-password');

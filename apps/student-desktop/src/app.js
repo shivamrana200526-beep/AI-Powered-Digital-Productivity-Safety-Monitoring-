@@ -439,6 +439,14 @@ function initStudentSocket() {
       }
     }
   });
+
+  // Fallback task-sync poller when Socket.IO is unavailable (e.g. Vercel serverless)
+  if (window._studentFallbackTimer) clearInterval(window._studentFallbackTimer);
+  window._studentFallbackTimer = setInterval(() => {
+    if (!authToken) return;
+    if (studentSocket && studentSocket.connected) return;
+    fetchStudentTasks();
+  }, 6000);
 }
 
 // Web Device Heartbeat — keeps device ONLINE on parent console (every 30s)
@@ -1269,6 +1277,10 @@ logoutBtn.addEventListener('click', () => {
   if (heartbeatTimer) {
     clearInterval(heartbeatTimer);
     heartbeatTimer = null;
+  }
+  if (window._studentFallbackTimer) {
+    clearInterval(window._studentFallbackTimer);
+    window._studentFallbackTimer = null;
   }
   localStorage.removeItem('student_token');
   localStorage.removeItem('student_device_id');
