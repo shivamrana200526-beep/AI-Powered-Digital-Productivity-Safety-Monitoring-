@@ -207,6 +207,7 @@ async function setupAuthenticatedUser() {
     const res = await fetch(`${API_BASE}/auth/me`, {
       headers: { Authorization: `Bearer ${authToken}` },
     });
+    if (res.status === 401) throw new Error('401 Session expired');
     if (!res.ok) throw new Error('Session expired');
 
     const data = await res.json();

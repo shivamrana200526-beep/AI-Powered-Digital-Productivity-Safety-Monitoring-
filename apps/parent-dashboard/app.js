@@ -940,6 +940,14 @@ async function generatePairingCode() {
       headers: { Authorization: `Bearer ${authToken}` },
     });
     const data = await res.json();
+    if (res.status === 401) {
+      logout();
+      if (authError) {
+        authError.innerText = 'Session expired or server restarted. Please sign in again (or use 1-Click Demo Login).';
+        authError.classList.remove('hidden');
+      }
+      return;
+    }
     if (!res.ok) throw new Error(data.error || 'Failed to generate code');
 
     pairingCodeText.innerText = data.code;
